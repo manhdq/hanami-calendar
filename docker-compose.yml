@@ -16,6 +16,7 @@ services:
       - LLM_BASE_URL=${LLM_BASE_URL:-}
       - LLM_MODEL=${LLM_MODEL:-}
       - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_DISABLE_THINKING=${LLM_DISABLE_THINKING:-}
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:ro            # host display
       - ${XAUTHORITY:-~/.Xauthority}:/tmp/.Xauthority:ro

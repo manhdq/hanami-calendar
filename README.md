@@ -74,7 +74,35 @@ npm test                   # test logic lịch
 ### Cấu hình LLM cho bot
 
 Bot dùng bất kỳ API nào tương thích OpenAI (`/v1/chat/completions`): OpenAI, vLLM, Ollama, LM Studio,
-LLM nội bộ…
+LLM nội bộ… Có hai cách cấu hình. Nếu dùng cả hai, **biến môi trường được ưu tiên hơn file**.
+
+**Cách 1: biến môi trường**
+
+| Biến | Ý nghĩa | Mặc định |
+|---|---|---|
+| `LLM_BASE_URL` | địa chỉ API, kết thúc bằng `/v1/` | `https://api.openai.com/v1/` |
+| `LLM_MODEL` | tên model | `gpt-4o-mini` |
+| `LLM_API_KEY` | API key | (bắt buộc) |
+| `LLM_DISABLE_THINKING` | gửi `chat_template_kwargs.enable_thinking=false` (cho server vLLM/Qwen) | bật với mọi server trừ `api.openai.com` |
+
+```bash
+# OpenAI
+LLM_API_KEY=sk-... npm start
+
+# Server tự host (vLLM, Ollama...)
+LLM_BASE_URL=http://localhost:11434/v1/ LLM_MODEL=qwen2.5:7b LLM_API_KEY=ollama npm start
+```
+
+Khi app **tự chạy lúc đăng nhập**, nó không đọc `~/.bashrc`. Muốn dùng biến môi trường trong trường
+hợp này thì khai báo trong `~/.config/environment.d/hanami-calendar.conf` rồi đăng xuất, đăng nhập lại:
+
+```ini
+LLM_BASE_URL=https://api.openai.com/v1/
+LLM_MODEL=gpt-4o-mini
+LLM_API_KEY=sk-...
+```
+
+**Cách 2: file `llm.json`**, đơn giản nhất cho máy cá nhân:
 
 ```bash
 mkdir -p ~/.config/sakura-calendar
@@ -82,8 +110,7 @@ cp llm.example.json ~/.config/sakura-calendar/llm.json   # rồi điền baseUrl
 chmod 600 ~/.config/sakura-calendar/llm.json
 ```
 
-Hoặc dùng biến môi trường `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`. Với API OpenAI gốc, thêm
-`"thinking": true` vào `llm.json` để bỏ tham số `chat_template_kwargs` (chỉ dành cho server vLLM/Qwen).
+File được đọc lại mỗi lần gửi câu hỏi, nên sửa xong là có hiệu lực, không cần khởi động lại app.
 
 > ⚠️ Không commit API key. `.gitignore` đã chặn `llm.json` và `.env`.
 
@@ -101,7 +128,7 @@ App là ứng dụng desktop, nên container vẽ lên màn hình X11 của máy
 mà không cần cài Node.js. Để dùng hằng ngày, nên chạy trực tiếp bằng `npm start` (có tự chạy khi đăng nhập).
 
 ```bash
-cp .env.example .env              # điền LLM_BASE_URL, LLM_MODEL, LLM_API_KEY
+cp .env.example .env              # điền LLM_BASE_URL, LLM_MODEL, LLM_API_KEY (mặc định là OpenAI)
 mkdir -p data                     # dữ liệu lịch được lưu ở ./data
 docker compose up -d --build
 docker compose logs -f            # xem log
@@ -140,7 +167,7 @@ src/shared/events.js   logic ngày và sự kiện lặp (dùng chung main/rende
 src/renderer/          giao diện: lịch (index), cửa sổ ngày (day), bot, theme sakura, mascot Hana
 scripts/install.sh     thêm launcher vào menu ứng dụng
 scripts/make-icon.py   tạo icon hoa (cần Pillow: pip install -r requirements.txt)
-test/                  test logic lịch (node --test)
+test/                  test logic lịch và cấu hình LLM (node --test)
 ```
 
 ## Cách bot hoạt động
