@@ -3,7 +3,7 @@
 > Anime-style sakura desktop calendar for Linux: always-on-top widget, 2-week upcoming events,
 > reminders, and an LLM chat bot that manages your schedule.
 
-Lịch để bàn phong cách anime hoa anh đào cho Linux (Ubuntu / GNOME, X11). Lịch luôn ghim trên màn
+Lịch để bàn phong cách anime hoa anh đào cho Linux (Ubuntu / GNOME, X11). Lịch ghim trên màn
 hình, nhắc lịch hẹn bằng thông báo hệ thống, luôn hiện các sự kiện **2 tuần tới** dưới lịch tháng,
 và có bot **Hana** để xem, thêm, sửa, xóa lịch bằng tiếng Việt.
 
@@ -28,8 +28,10 @@ và có bot **Hana** để xem, thêm, sửa, xóa lịch bằng tiếng Việt.
   lặp lại, màu, ghi chú).
 - **Sự kiện lặp**: hằng ngày, hằng tuần (chọn được nhiều thứ, vd T2-T4-T6), hằng tháng, hằng năm.
   Lặp mãi mãi hoặc đến một ngày kết thúc.
-- **Luôn ghim trên cùng**, ở mọi workspace. Mỗi lần khởi động lịch về góc phải trên; trong lúc chạy
-  có thể kéo phần đầu lịch đi chỗ khác.
+- **📌 Ghim / bỏ ghim** (nút trên lịch hoặc menu khay). Ghim: lịch luôn nằm trên các cửa sổ khác,
+  ở mọi workspace. Bỏ ghim: lịch là cửa sổ bình thường, có thể bị che; tìm lại qua dock / Alt+Tab
+  hoặc "Hiện lịch" ở khay. Mỗi lần khởi động lịch về góc phải trên; trong lúc chạy có thể kéo phần
+  đầu lịch đi chỗ khác.
 - **▴ / ▾ Thu gọn / mở rộng**: chế độ thu gọn chỉ còn đồng hồ và sự kiện kế tiếp.
 
 **Nhắc lịch**

@@ -94,8 +94,8 @@ function createWidget() {
     maximizable: false,
     minimizable: false,
     fullscreenable: false,
-    skipTaskbar: true,
-    alwaysOnTop: true,
+    skipTaskbar: store.settings.pinned,
+    alwaysOnTop: store.settings.pinned,
     show: false,
     icon: ICON,
     title: 'Sakura Calendar',
@@ -108,7 +108,9 @@ function createWidget() {
   });
   // Electron rewrites _NET_WM_STATE every time the window is mapped, so the
   // window states are (re)applied after each show.
-  widget.on('show', () => setTimeout(() => widget && pinOnTop(widget), 150));
+  widget.on('show', () => {
+    for (const ms of [150, 1000]) setTimeout(() => applyPin(widget), ms);
+  });
 
   // Remember where the user dragged it (by the header). Programmatic moves
   // land exactly on widgetBounds(), so they are told apart from drags.
@@ -127,11 +129,34 @@ function createWidget() {
   widget.on('closed', () => { widget = null; });
 }
 
-/** The calendar is always pinned on top of other windows, on every workspace. */
+/** Keeps a window above other windows, on every workspace. */
 function pinOnTop(win) {
   win.setVisibleOnAllWorkspaces(true);
   win.setSkipTaskbar(true);
+  // Electron skips the request when it thinks the flag is already set, but
+  // the WM may have dropped it while mapping: toggle to force a fresh one.
+  win.setAlwaysOnTop(false);
   win.setAlwaysOnTop(true, 'floating');
+}
+
+/**
+ * The calendar is pinned (always on top) or unpinned: then it is an ordinary
+ * window that other windows can cover, listed in the taskbar / Alt+Tab so it
+ * can always be found again (the tray's "Hiện lịch" also raises it).
+ */
+function applyPin(win) {
+  if (!win) return;
+  if (store.settings.pinned) return pinOnTop(win);
+  win.setAlwaysOnTop(false);
+  win.setVisibleOnAllWorkspaces(true);
+  win.setSkipTaskbar(false);
+}
+
+function setPinned(pinned) {
+  store.setSettings({ pinned });
+  applyPin(widget);
+  broadcast('settings:changed');
+  refreshTray();
 }
 
 function resize(win, bounds) {
@@ -310,7 +335,8 @@ function settingsMenu() {
 function showWidget() {
   if (!widget) createWidget();
   store.setSettings({ visible: true });
-  widget.showInactive();
+  if (widget.isVisible()) widget.moveTop(); // unpinned: bring it back in front
+  else widget.showInactive();
   refreshTray();
 }
 
@@ -375,6 +401,7 @@ function refreshTray() {
   });
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: widget && widget.isVisible() ? 'Ẩn lịch' : 'Hiện lịch', click: toggleWidget },
+    { label: 'Ghim lịch trên cùng', type: 'checkbox', checked: s.pinned, click: (item) => setPinned(item.checked) },
     { label: s.botVisible ? 'Ẩn bot' : 'Hiện bot', click: () => setBotVisible(!s.botVisible) },
     { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
     { label: s.collapsed ? 'Mở rộng lịch' : 'Thu gọn lịch', click: () => setCollapsed(!s.collapsed) },
@@ -427,14 +454,15 @@ function registerIpc() {
     broadcast('events:changed');
   });
   ipcMain.handle('settings:get', () => {
-    const { petals, position, collapsed, calendarScale, botScale, botOpen } = store.settings;
-    return { petals, position, collapsed, calendarScale, botScale, botOpen, botAvatar: avatarDataUrl() };
+    const { petals, position, collapsed, pinned, calendarScale, botScale, botOpen } = store.settings;
+    return { petals, position, collapsed, pinned, calendarScale, botScale, botOpen, botAvatar: avatarDataUrl() };
   });
   ipcMain.handle('bot:ask', (_e, text) => askBot(text));
   ipcMain.handle('bot:undo', (_e, undoId) => undoBot(undoId));
   ipcMain.on('bot:open', (_e, open) => setBotOpen(Boolean(open)));
   ipcMain.on('menu:settings', (e) => settingsMenu().popup({ window: BrowserWindow.fromWebContents(e.sender) }));
   ipcMain.on('widget:collapse', (_e, collapsed) => setCollapsed(Boolean(collapsed)));
+  ipcMain.on('widget:pin', (_e, pinned) => setPinned(Boolean(pinned)));
   ipcMain.on('day:open', (_e, dateKey) => openDay(dateKey));
   ipcMain.on('window:close', (e) => BrowserWindow.fromWebContents(e.sender)?.close());
 }

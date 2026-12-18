@@ -8,6 +8,7 @@ const DEFAULT_SETTINGS = {
   position: 'top-right', // top-left | top-right | bottom-left | bottom-right | custom
   customBounds: null, // {x, y} when position === 'custom'
   collapsed: false, // compact mode: clock + next event only
+  pinned: true, // calendar stays above other windows
   calendarScale: 1, // size of the calendar widget (0.7 – 1.5)
   botScale: 1, // size of the chat bot
   botOpen: false, // chat panel expanded

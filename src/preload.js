@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('sakura', {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   openDay: (dateKey) => ipcRenderer.send('day:open', dateKey),
   setCollapsed: (collapsed) => ipcRenderer.send('widget:collapse', collapsed),
+  setPinned: (pinned) => ipcRenderer.send('widget:pin', pinned),
   askBot: (text) => ipcRenderer.invoke('bot:ask', text),
   undoBot: (undoId) => ipcRenderer.invoke('bot:undo', undoId),
   setBotOpen: (open) => ipcRenderer.send('bot:open', open),
