@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   botScale: 1, // size of the chat bot
   botOpen: false, // chat panel expanded
   botVisible: true, // show the bot bubble at all
+  whipMode: false, // "Vụt roi": the cursor over the bot is a whip
   botAnchor: null, // {x, y} bottom-left corner after the user dragged the bot
   petals: true, // falling sakura petals animation
   visible: true,

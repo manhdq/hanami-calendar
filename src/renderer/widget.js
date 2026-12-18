@@ -134,6 +134,10 @@ async function applySettings() {
   document.documentElement.style.zoom = String(settings.calendarScale || 1);
   $('collapseBtn').textContent = settings.collapsed ? '▾' : '▴';
   $('collapseBtn').title = settings.collapsed ? 'Mở rộng lịch' : 'Thu gọn lịch';
+  $('whipBtn').classList.toggle('off', !settings.whipMode);
+  $('whipBtn').title = settings.whipMode
+    ? 'Đang bật vụt roi: bấm vào bot để vụt — bấm đây để tắt'
+    : 'Bật chế độ vụt roi bot 🎋';
   $('pinBtn').classList.toggle('off', !settings.pinned);
   $('pinBtn').title = settings.pinned
     ? 'Đang ghim trên cùng — bấm để bỏ ghim'
@@ -158,6 +162,7 @@ $('prev').addEventListener('click', () => shiftMonth(-1));
 $('next').addEventListener('click', () => shiftMonth(1));
 $('goToday').addEventListener('click', goToday);
 $('collapseBtn').addEventListener('click', () => window.sakura.setCollapsed(!settings.collapsed));
+$('whipBtn').addEventListener('click', () => window.sakura.setWhipMode(!settings.whipMode));
 $('pinBtn').addEventListener('click', () => window.sakura.setPinned(!settings.pinned));
 $('settingsBtn').addEventListener('click', () => window.sakura.openSettings());
 $('addBtn').addEventListener('click', () => window.sakura.openDay(E.toKey(new Date())));

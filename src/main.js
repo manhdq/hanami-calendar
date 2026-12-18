@@ -51,7 +51,7 @@ function init() {
 
   // The calendar always starts in the top-right corner; it can still be
   // dragged elsewhere while the app runs.
-  store.setSettings({ position: 'top-right', customBounds: null, botAnchor: null, visible: true });
+  store.setSettings({ position: 'top-right', customBounds: null, botAnchor: null, whipMode: false, visible: true });
   delete store.settings.layer; // removed option (old installs)
 
   bot = new Bot(store, new LLM(app.getPath('userData')));
@@ -191,7 +191,7 @@ function setScale(kind, value) {
  */
 function botBounds() {
   const s = store.settings;
-  const size = scaled(s.botOpen ? BOT_CHAT : whipping ? BOT_WHIP : BOT_BUBBLE, s.botScale);
+  const size = scaled(s.botOpen ? BOT_CHAT : s.whipMode ? BOT_WHIP : BOT_BUBBLE, s.botScale);
   const a = s.botAnchor;
   const area = (a ? screen.getDisplayNearestPoint(a) : screen.getPrimaryDisplay()).workArea;
   let x = a ? a.x : area.x + BOT_MARGIN;
@@ -231,36 +231,27 @@ function dragBot(phase, dx = 0, dy = 0) {
 }
 
 /**
- * "Vụt roi": a cartoon whip smacks the mascot a few times and it whines.
- * With the chat closed, the bot window grows (up / right, the mascot stays
- * put) to make room for the whip and the speech bubble, then shrinks back.
+ * Whip mode ("Vụt roi"): the cursor over the bot becomes a whip and each click
+ * is one swing. The bot window grows (up / right, the mascot stays put) to
+ * leave room for the whip and the speech bubble. It is never on at startup
+ * and the chat panel closes while it is on.
  */
-let whipping = false;
-let whipTimer;
-function whipBot() {
-  if (!botWin) return;
-  if (!store.settings.botOpen && !whipping) {
-    whipping = true;
+function setWhipMode(on) {
+  store.setSettings(on ? { whipMode: true, botOpen: false } : { whipMode: false });
+  if (on && !botWin) setBotVisible(true);
+  if (botWin) {
     resize(botWin, botBounds());
+    if (on) botWin.moveTop();
   }
-  botWin.moveTop();
-  botWin.webContents.send('bot:whip');
-  clearTimeout(whipTimer); // safety net in case the renderer never says it is done
-  whipTimer = setTimeout(whipDone, 8000);
-}
-
-function whipDone() {
-  clearTimeout(whipTimer);
-  if (!whipping) return;
-  whipping = false;
-  if (botWin) resize(botWin, botBounds());
+  broadcast('settings:changed');
+  refreshTray();
 }
 
 function botMenu() {
   const s = store.settings;
   return Menu.buildFromTemplate([
     { label: s.botOpen ? 'Thu nhỏ chat' : 'Mở chat', click: () => setBotOpen(!s.botOpen) },
-    { label: 'Vụt roi 🎋', click: whipBot },
+    { label: 'Chế độ vụt roi 🎋', type: 'checkbox', checked: s.whipMode, click: (i) => setWhipMode(i.checked) },
     { type: 'separator' },
     { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
     { label: 'Dùng ảnh bot mặc định', enabled: Boolean(avatarFile()), click: () => resetAvatar() },
@@ -302,8 +293,9 @@ function createBot() {
 }
 
 function setBotOpen(open) {
-  whipping = false;
-  store.setSettings({ botOpen: open });
+  const wasWhip = store.settings.whipMode;
+  store.setSettings(open ? { botOpen: true, whipMode: false } : { botOpen: false });
+  if (wasWhip && open) { broadcast('settings:changed'); refreshTray(); } // the calendar's 🎋 button
   if (!botWin) return;
   resize(botWin, botBounds());
   botWin.webContents.send('settings:changed');
@@ -311,7 +303,8 @@ function setBotOpen(open) {
 }
 
 function setBotVisible(visible) {
-  store.setSettings({ botVisible: visible });
+  store.setSettings(visible ? { botVisible: true } : { botVisible: false, whipMode: false });
+  broadcast('settings:changed'); // the calendar's 🎋 button
   if (visible && !botWin) createBot();
   if (!visible && botWin) botWin.destroy();
   refreshTray();
@@ -406,7 +399,7 @@ function settingsMenu() {
     { label: 'Hiện bot', type: 'checkbox', checked: s.botVisible, click: (i) => setBotVisible(i.checked) },
     { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
     { label: 'Dùng ảnh bot mặc định', enabled: Boolean(avatarFile()), click: () => resetAvatar() },
-    { label: 'Vụt roi 🎋', enabled: Boolean(botWin), click: whipBot },
+    { label: 'Chế độ vụt roi 🎋', type: 'checkbox', checked: s.whipMode, click: (i) => setWhipMode(i.checked) },
     { label: 'Đưa bot về góc trái dưới', enabled: Boolean(s.botAnchor), click: resetBotPosition },
     {
       label: 'Hoa anh đào rơi',
@@ -491,7 +484,7 @@ function refreshTray() {
     { label: s.botVisible ? 'Ẩn bot' : 'Hiện bot', click: () => setBotVisible(!s.botVisible) },
     { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
     { label: 'Đưa bot về góc trái dưới', enabled: Boolean(s.botAnchor), click: resetBotPosition },
-    { label: 'Vụt roi 🎋', enabled: Boolean(botWin), click: whipBot },
+    { label: 'Chế độ vụt roi 🎋', type: 'checkbox', checked: s.whipMode, click: (i) => setWhipMode(i.checked) },
     { label: s.collapsed ? 'Mở rộng lịch' : 'Thu gọn lịch', click: () => setCollapsed(!s.collapsed) },
     { label: 'Thêm sự kiện hôm nay…', click: () => openDay(E.toKey(new Date())) },
     { type: 'separator' },
@@ -542,14 +535,16 @@ function registerIpc() {
     broadcast('events:changed');
   });
   ipcMain.handle('settings:get', () => {
-    const { petals, position, collapsed, pinned, calendarScale, botScale, botOpen } = store.settings;
-    return { petals, position, collapsed, pinned, calendarScale, botScale, botOpen, botAvatar: avatarDataUrl() };
+    const { petals, position, collapsed, pinned, calendarScale, botScale, botOpen, whipMode } = store.settings;
+    return {
+      petals, position, collapsed, pinned, calendarScale, botScale, botOpen, whipMode, botAvatar: avatarDataUrl(),
+    };
   });
   ipcMain.handle('bot:ask', (_e, text) => askBot(text));
   ipcMain.handle('bot:undo', (_e, undoId) => undoBot(undoId));
   ipcMain.on('bot:open', (_e, open) => setBotOpen(Boolean(open)));
   ipcMain.on('bot:menu', (e) => botMenu().popup({ window: BrowserWindow.fromWebContents(e.sender) }));
-  ipcMain.on('bot:whip-done', whipDone);
+  ipcMain.on('whip:set', (_e, on) => setWhipMode(Boolean(on)));
   ipcMain.on('bot:drag', (_e, phase, dx, dy) => dragBot(String(phase), Number(dx), Number(dy)));
   ipcMain.on('menu:settings', (e) => settingsMenu().popup({ window: BrowserWindow.fromWebContents(e.sender) }));
   ipcMain.on('widget:collapse', (_e, collapsed) => setCollapsed(Boolean(collapsed)));
