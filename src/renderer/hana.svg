@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- Hana: original chibi mascot of Sakura Calendar -->
+  <defs>
+    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9ec0"/>
+      <stop offset="1" stop-color="#f06a96"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3ec"/>
+      <stop offset="1" stop-color="#ffe2d6"/>
+    </linearGradient>
+    <radialGradient id="iris" cx="0.5" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#c58cff"/>
+      <stop offset="1" stop-color="#6a3fb5"/>
+    </radialGradient>
+  </defs>
+  <!-- back hair -->
+  <path d="M18 62 C14 30 36 12 60 12 C84 12 106 30 102 62 L104 100 C96 108 86 104 84 96 L36 96 C34 104 24 108 16 100 Z" fill="url(#hair)"/>
+  <!-- body / kimono collar -->
+  <path d="M34 112 C36 96 46 90 60 90 C74 90 84 96 86 112 Z" fill="#fff" stroke="#f3b4c9" stroke-width="1.5"/>
+  <path d="M50 91 L60 106 L70 91" fill="none" stroke="#f06a96" stroke-width="3" stroke-linejoin="round"/>
+  <!-- face -->
+  <ellipse cx="60" cy="62" rx="34" ry="31" fill="url(#skin)"/>
+  <!-- bangs -->
+  <path d="M24 58 C24 32 40 20 60 20 C80 20 96 32 96 58 C90 46 84 42 78 40 C78 48 74 52 70 54 C70 46 66 40 60 38 C56 46 50 50 42 52 C44 46 44 42 42 40 C34 44 28 50 24 58 Z" fill="url(#hair)"/>
+  <!-- eyes -->
+  <g>
+    <ellipse cx="45" cy="66" rx="8" ry="10" fill="url(#iris)"/>
+    <ellipse cx="75" cy="66" rx="8" ry="10" fill="url(#iris)"/>
+    <circle cx="42" cy="61" r="3.2" fill="#fff"/>
+    <circle cx="72" cy="61" r="3.2" fill="#fff"/>
+    <circle cx="48" cy="70" r="1.6" fill="#fff" opacity=".8"/>
+    <circle cx="78" cy="70" r="1.6" fill="#fff" opacity=".8"/>
+    <path d="M35 56 Q45 51 54 56" fill="none" stroke="#7a3d5a" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M66 56 Q75 51 85 56" fill="none" stroke="#7a3d5a" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+  <!-- blush + mouth -->
+  <ellipse cx="36" cy="78" rx="6" ry="3.2" fill="#ff9db8" opacity=".6"/>
+  <ellipse cx="84" cy="78" rx="6" ry="3.2" fill="#ff9db8" opacity=".6"/>
+  <path d="M55 79 Q60 84 65 79" fill="#ff7a9c" stroke="#d64a76" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- sakura hairpin -->
+  <g transform="translate(88 30) rotate(15)">
+    <g fill="#fff0f5" stroke="#f06a96" stroke-width="1.2">
+      <path id="hp" d="M0 0 C-5 -4 -5 -11 -2 -13 L0 -11 L2 -13 C5 -11 5 -4 0 0Z"/>
+      <use href="#hp" transform="rotate(72)"/>
+      <use href="#hp" transform="rotate(144)"/>
+      <use href="#hp" transform="rotate(216)"/>
+      <use href="#hp" transform="rotate(288)"/>
+    </g>
+    <circle r="2.6" fill="#ffd84d"/>
+  </g>
+</svg>

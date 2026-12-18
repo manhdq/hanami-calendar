@@ -1,0 +1,115 @@
+/* Sakura theme shared by the widget and the day window. */
+:root {
+  --sakura-50: #fff7fa;
+  --sakura-100: #ffeef4;
+  --sakura-200: #ffd6e5;
+  --sakura-300: #ffb3cd;
+  --sakura-400: #ff8fb1;
+  --sakura-500: #f0668f;
+  --sakura-600: #d64a76;
+  --ink: #5b3a4a;
+  --ink-soft: #9a7486;
+  --sky: #b9d8ff;
+  --leaf: #9fd4a8;
+  --card: rgba(255, 247, 250, 0.9);
+  --radius: 26px;
+  --font: 'Noto Sans CJK JP', 'Ubuntu', 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  font-family: var(--font);
+  color: var(--ink);
+  user-select: none;
+  overflow: hidden;
+}
+
+.card {
+  position: relative;
+  height: 100%;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(255, 214, 229, 0.95), transparent 60%),
+    radial-gradient(90% 50% at 0% 100%, rgba(255, 225, 236, 0.9), transparent 60%),
+    linear-gradient(170deg, rgba(255, 250, 252, 0.94), rgba(255, 236, 244, 0.92));
+  border: 1.5px solid rgba(255, 179, 205, 0.8);
+  box-shadow: 0 10px 30px rgba(214, 74, 118, 0.18), inset 0 0 0 4px rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+}
+
+/* Falling petals layer */
+.petals { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.petal {
+  position: absolute;
+  top: -24px;
+  width: 14px;
+  height: 11px;
+  background: linear-gradient(135deg, #ffd1e0, #ff9dbd);
+  border-radius: 14px 1px 14px 1px;
+  opacity: 0.8;
+  animation: fall linear infinite, sway ease-in-out infinite alternate;
+}
+@keyframes fall {
+  0% { transform: translateY(-20px) rotate(0deg); }
+  100% { transform: translateY(1100px) rotate(540deg); }
+}
+@keyframes sway {
+  from { margin-left: -18px; }
+  to { margin-left: 18px; }
+}
+
+.content { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+.btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: white;
+  background: linear-gradient(135deg, var(--sakura-400), var(--sakura-500));
+  box-shadow: 0 3px 10px rgba(240, 102, 143, 0.35);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(240, 102, 143, 0.45); }
+.btn.ghost { color: var(--sakura-600); background: rgba(255, 255, 255, 0.75); box-shadow: inset 0 0 0 1.5px var(--sakura-300); }
+.btn.danger { background: linear-gradient(135deg, #ff9a9a, #e86a7a); }
+
+.icon-btn {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 16px;
+  color: var(--sakura-600);
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 1.5px var(--sakura-200);
+  transition: background 0.15s;
+}
+.icon-btn:hover { background: var(--sakura-200); }
+
+.jp { font-weight: 300; letter-spacing: 2px; color: var(--sakura-500); }
+
+.scroll { overflow-y: auto; }
+.scroll::-webkit-scrollbar { width: 6px; }
+.scroll::-webkit-scrollbar-thumb { background: var(--sakura-300); border-radius: 3px; }
+.scroll::-webkit-scrollbar-track { background: transparent; }
+
+.empty {
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 13px;
+  padding: 18px 0;
+}
+.empty .kao { display: block; font-size: 20px; color: var(--sakura-400); margin-bottom: 4px; }

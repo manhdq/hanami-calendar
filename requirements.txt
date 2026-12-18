@@ -1,0 +1,4 @@
+# Python is optional: only scripts/make-icon.py (regenerates assets/icon.png and
+# assets/tray.png) needs it. The app itself is Node.js/Electron (see package.json).
+#   pip install -r requirements.txt && python3 scripts/make-icon.py
+Pillow>=10.0

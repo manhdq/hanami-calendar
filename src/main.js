@@ -1,0 +1,443 @@
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, dialog } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { Store } = require('./store');
+const { Notifier } = require('./notifier');
+const { LLM } = require('./llm');
+const { Bot } = require('./bot');
+const E = require('./shared/events');
+const autostart = require('./autostart');
+
+const ICON = path.join(__dirname, '..', 'assets', 'icon.png');
+const TRAY_ICON = path.join(__dirname, '..', 'assets', 'tray.png');
+const EXPANDED = { width: 400, height: 740 };
+const COLLAPSED = { width: 400, height: 132 };
+const BOT_BUBBLE = { width: 120, height: 150 };
+const AVATAR_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
+const MAX_AVATAR_BYTES = 8 * 1024 * 1024;
+const BOT_CHAT = { width: 360, height: 520 };
+const MARGIN = 28;
+const BOT_MARGIN = 16;
+const SCALES = [0.7, 0.85, 1, 1.15, 1.3, 1.5];
+const scaled = (size, k) => ({ width: Math.round(size.width * k), height: Math.round(size.height * k) });
+
+app.setName('sakura-calendar');
+// Transparent windows on Linux need this to get an alpha channel reliably.
+app.commandLine.appendSwitch('enable-transparent-visuals');
+app.commandLine.appendSwitch('lang', 'vi'); // dd/mm/yyyy in date pickers
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => showWidget());
+  app.whenReady().then(() => setTimeout(init, 300)); // delay: Linux transparency quirk
+}
+
+let store, widget, botWin, tray, notifier, bot;
+const undoStack = new Map(); // undo id -> changes made by one bot answer
+const dayWindows = new Map(); // dateKey -> BrowserWindow
+
+function init() {
+  store = new Store(app.getPath('userData'));
+
+  // First launch: turn autostart on (it can be switched off from the tray menu).
+  // (Not inside Docker: the container has no login session to autostart in.)
+  if (!store.settings.autostartInitialized && !process.env.SAKURA_NO_AUTOSTART) {
+    autostart.enable(app, ICON);
+    store.setSettings({ autostartInitialized: true });
+  }
+
+  // The calendar always starts in the top-right corner; it can still be
+  // dragged elsewhere while the app runs.
+  store.setSettings({ position: 'top-right', customBounds: null, visible: true });
+  delete store.settings.layer; // removed option (old installs)
+
+  bot = new Bot(store, new LLM(app.getPath('userData')));
+  registerIpc();
+  createWidget();
+  if (store.settings.botVisible) createBot();
+  createTray();
+  notifier = new Notifier(store, { iconPath: ICON, onClick: (key) => openDay(key) });
+  notifier.start();
+}
+
+// ---------------------------------------------------------------- widget ----
+
+/** Window bounds for the current position preset and collapsed state. */
+function widgetBounds() {
+  const s = store.settings;
+  const size = scaled(s.collapsed ? COLLAPSED : EXPANDED, s.calendarScale);
+  const area = screen.getDisplayMatching({ ...(s.customBounds || { x: 0, y: 0 }), ...size }).workArea;
+  let x;
+  let y;
+  if (s.position === 'custom' && s.customBounds) {
+    ({ x, y } = s.customBounds);
+  } else {
+    const leftSide = s.position === 'top-left' || s.position === 'bottom-left';
+    const bottomSide = s.position === 'bottom-left' || s.position === 'bottom-right';
+    x = leftSide ? area.x + MARGIN : area.x + area.width - size.width - MARGIN;
+    y = bottomSide ? area.y + area.height - size.height - MARGIN : area.y + MARGIN;
+  }
+  // Keep the whole widget on screen (expanding may push it past the bottom).
+  x = Math.min(Math.max(x, area.x), area.x + area.width - size.width);
+  y = Math.min(Math.max(y, area.y), area.y + area.height - size.height);
+  return { x, y, ...size };
+}
+
+function createWidget() {
+  widget = new BrowserWindow({
+    ...widgetBounds(),
+    frame: false,
+    transparent: true,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    icon: ICON,
+    title: 'Sakura Calendar',
+    backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.js') },
+  });
+  widget.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  widget.once('ready-to-show', () => {
+    if (store.settings.visible) widget.showInactive();
+  });
+  // Electron rewrites _NET_WM_STATE every time the window is mapped, so the
+  // window states are (re)applied after each show.
+  widget.on('show', () => setTimeout(() => widget && pinOnTop(widget), 150));
+
+  // Remember where the user dragged it (by the header). Programmatic moves
+  // land exactly on widgetBounds(), so they are told apart from drags.
+  let moveTimer;
+  widget.on('move', () => {
+    clearTimeout(moveTimer);
+    moveTimer = setTimeout(() => {
+      if (!widget) return;
+      const [x, y] = widget.getPosition();
+      const b = widgetBounds();
+      if (x === b.x && y === b.y) return;
+      store.setSettings({ position: 'custom', customBounds: { x, y } });
+      refreshTray();
+    }, 400);
+  });
+  widget.on('closed', () => { widget = null; });
+}
+
+/** The calendar is always pinned on top of other windows, on every workspace. */
+function pinOnTop(win) {
+  win.setVisibleOnAllWorkspaces(true);
+  win.setSkipTaskbar(true);
+  win.setAlwaysOnTop(true, 'floating');
+}
+
+function resize(win, bounds) {
+  if (!win) return;
+  win.setResizable(true); // fixed-size windows ignore setBounds on some WMs
+  win.setBounds(bounds);
+  win.setResizable(false);
+}
+
+function setCollapsed(collapsed) {
+  store.setSettings({ collapsed });
+  broadcast('settings:changed');
+  resize(widget, widgetBounds());
+  refreshTray();
+}
+
+function setScale(kind, value) {
+  store.setSettings({ [kind]: value });
+  broadcast('settings:changed'); // renderers apply it as CSS zoom
+  if (kind === 'calendarScale') resize(widget, widgetBounds());
+  else resize(botWin, botBounds());
+  refreshTray();
+}
+
+// ------------------------------------------------------------------- bot ----
+
+/** Bot lives in the bottom-left corner: a small mascot, or the chat panel. */
+function botBounds() {
+  const s = store.settings;
+  const size = scaled(s.botOpen ? BOT_CHAT : BOT_BUBBLE, s.botScale);
+  const area = screen.getPrimaryDisplay().workArea;
+  return {
+    x: area.x + BOT_MARGIN,
+    y: area.y + area.height - size.height - BOT_MARGIN,
+    ...size,
+  };
+}
+
+function createBot() {
+  botWin = new BrowserWindow({
+    ...botBounds(),
+    frame: false,
+    transparent: true,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    icon: ICON,
+    title: 'Sakura Calendar — Hana',
+    backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.js') },
+  });
+  botWin.loadFile(path.join(__dirname, 'renderer', 'bot.html'));
+  botWin.once('ready-to-show', () => botWin.showInactive());
+  botWin.on('show', () => setTimeout(() => botWin && pinOnTop(botWin), 150));
+  botWin.on('closed', () => { botWin = null; });
+}
+
+function setBotOpen(open) {
+  store.setSettings({ botOpen: open });
+  if (!botWin) return;
+  resize(botWin, botBounds());
+  botWin.webContents.send('settings:changed');
+  if (open) { botWin.moveTop(); botWin.focus(); }
+}
+
+function setBotVisible(visible) {
+  store.setSettings({ botVisible: visible });
+  if (visible && !botWin) createBot();
+  if (!visible && botWin) botWin.destroy();
+  refreshTray();
+}
+
+// Custom mascot picture: ~/.config/sakura-calendar/bot-avatar.<png|jpg|webp|gif>
+function avatarFile() {
+  const dir = app.getPath('userData');
+  for (const ext of Object.keys(AVATAR_TYPES)) {
+    const f = path.join(dir, `bot-avatar${ext}`);
+    if (fs.existsSync(f)) return f;
+  }
+  return null;
+}
+
+/** Data URL of the custom picture (renderers cannot read userData files). */
+function avatarDataUrl() {
+  const f = avatarFile();
+  if (!f) return null;
+  try {
+    if (fs.statSync(f).size > MAX_AVATAR_BYTES) return null;
+    return `data:${AVATAR_TYPES[path.extname(f).toLowerCase()]};base64,${fs.readFileSync(f).toString('base64')}`;
+  } catch {
+    return null;
+  }
+}
+
+async function chooseAvatar() {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: 'Chọn ảnh cho bot (PNG nền trong suốt là đẹp nhất)',
+    properties: ['openFile'],
+    filters: [{ name: 'Ảnh', extensions: Object.keys(AVATAR_TYPES).map((e) => e.slice(1)) }],
+  });
+  if (canceled || !filePaths[0]) return;
+  const src = filePaths[0];
+  const ext = path.extname(src).toLowerCase();
+  if (!AVATAR_TYPES[ext]) return;
+  if (fs.statSync(src).size > MAX_AVATAR_BYTES) {
+    dialog.showMessageBox({ type: 'warning', message: 'Ảnh lớn hơn 8 MB, hãy chọn ảnh nhỏ hơn.' });
+    return;
+  }
+  resetAvatar(false);
+  fs.copyFileSync(src, path.join(app.getPath('userData'), `bot-avatar${ext}`));
+  broadcast('settings:changed');
+}
+
+function resetAvatar(notify = true) {
+  let f;
+  while ((f = avatarFile())) fs.rmSync(f, { force: true });
+  if (notify) broadcast('settings:changed');
+}
+
+async function askBot(text) {
+  const result = await bot.handle(String(text).slice(0, 2000));
+  let undoId = null;
+  if (result.changes.length) {
+    undoId = crypto.randomUUID();
+    undoStack.set(undoId, result.changes);
+    if (undoStack.size > 30) undoStack.delete(undoStack.keys().next().value);
+    broadcast('events:changed');
+    notifier.tick();
+  }
+  return { reply: result.reply, undoId, error: Boolean(result.error) };
+}
+
+function undoBot(undoId) {
+  const changes = undoStack.get(undoId);
+  if (!changes) return false;
+  bot.undo(changes);
+  undoStack.delete(undoId);
+  broadcast('events:changed');
+  return true;
+}
+
+// --------------------------------------------------------------- settings ----
+
+function sizeMenu(kind) {
+  return SCALES.map((k) => ({
+    label: `${Math.round(k * 100)}%`,
+    type: 'radio',
+    checked: Math.abs(store.settings[kind] - k) < 0.01,
+    click: () => setScale(kind, k),
+  }));
+}
+
+function settingsMenu() {
+  const s = store.settings;
+  return Menu.buildFromTemplate([
+    { label: 'Kích cỡ lịch', submenu: sizeMenu('calendarScale') },
+    { label: 'Kích cỡ bot', submenu: sizeMenu('botScale') },
+    { type: 'separator' },
+    { label: 'Hiện bot', type: 'checkbox', checked: s.botVisible, click: (i) => setBotVisible(i.checked) },
+    { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
+    { label: 'Dùng ảnh bot mặc định', enabled: Boolean(avatarFile()), click: () => resetAvatar() },
+    {
+      label: 'Hoa anh đào rơi',
+      type: 'checkbox',
+      checked: s.petals,
+      click: (i) => { store.setSettings({ petals: i.checked }); broadcast('settings:changed'); refreshTray(); },
+    },
+    { label: 'Về góc phải trên', click: () => setPosition('top-right') },
+  ]);
+}
+
+function showWidget() {
+  if (!widget) createWidget();
+  store.setSettings({ visible: true });
+  widget.showInactive();
+  refreshTray();
+}
+
+function toggleWidget() {
+  if (widget && widget.isVisible()) {
+    widget.hide();
+    store.setSettings({ visible: false });
+    refreshTray();
+  } else {
+    showWidget();
+  }
+}
+
+function setPosition(position) {
+  store.setSettings({ position });
+  if (widget) widget.setBounds(widgetBounds());
+  refreshTray();
+}
+
+// ------------------------------------------------------------ day window ----
+
+function openDay(dateKey) {
+  const existing = dayWindows.get(dateKey);
+  if (existing) {
+    existing.show();
+    existing.focus();
+    return;
+  }
+  const win = new BrowserWindow({
+    width: 460,
+    height: 700,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    icon: ICON,
+    title: 'Sakura Calendar — sự kiện',
+    backgroundColor: '#00000000',
+    show: false,
+    alwaysOnTop: true, // must stay above the pinned calendar
+    webPreferences: { preload: path.join(__dirname, 'preload.js') },
+  });
+  win.loadFile(path.join(__dirname, 'renderer', 'day.html'), { query: { date: dateKey } });
+  win.once('ready-to-show', () => { win.show(); win.focus(); });
+  win.on('closed', () => dayWindows.delete(dateKey));
+  dayWindows.set(dateKey, win);
+}
+
+// ------------------------------------------------------------------ tray ----
+
+function createTray() {
+  tray = new Tray(nativeImage.createFromPath(TRAY_ICON));
+  tray.setToolTip('Sakura Calendar');
+  tray.on('click', toggleWidget);
+  refreshTray();
+}
+
+function refreshTray() {
+  if (!tray) return;
+  const s = store.settings;
+  const pos = (id, label) => ({
+    label, type: 'radio', checked: s.position === id, click: () => setPosition(id),
+  });
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: widget && widget.isVisible() ? 'Ẩn lịch' : 'Hiện lịch', click: toggleWidget },
+    { label: s.botVisible ? 'Ẩn bot' : 'Hiện bot', click: () => setBotVisible(!s.botVisible) },
+    { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
+    { label: s.collapsed ? 'Mở rộng lịch' : 'Thu gọn lịch', click: () => setCollapsed(!s.collapsed) },
+    { label: 'Thêm sự kiện hôm nay…', click: () => openDay(E.toKey(new Date())) },
+    { type: 'separator' },
+    { label: 'Kích cỡ lịch', submenu: sizeMenu('calendarScale') },
+    { label: 'Kích cỡ bot', submenu: sizeMenu('botScale') },
+    {
+      label: 'Vị trí',
+      submenu: [
+        pos('top-left', 'Góc trên trái'),
+        pos('top-right', 'Góc trên phải'),
+        pos('bottom-left', 'Góc dưới trái'),
+        pos('bottom-right', 'Góc dưới phải'),
+      ],
+    },
+    {
+      label: 'Hoa anh đào rơi',
+      type: 'checkbox',
+      checked: s.petals,
+      click: (item) => { store.setSettings({ petals: item.checked }); broadcast('settings:changed'); },
+    },
+    {
+      label: 'Tự chạy khi khởi động máy',
+      type: 'checkbox',
+      checked: autostart.isEnabled(),
+      click: (item) => { item.checked ? autostart.enable(app, ICON) : autostart.disable(); },
+    },
+    { type: 'separator' },
+    { label: 'Thoát', click: () => app.quit() },
+  ]));
+}
+
+// ------------------------------------------------------------------- ipc ----
+
+function broadcast(channel) {
+  for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel);
+}
+
+function registerIpc() {
+  ipcMain.handle('events:list', () => store.listEvents());
+  ipcMain.handle('events:save', (_e, ev) => {
+    const saved = store.saveEvent(ev);
+    broadcast('events:changed');
+    notifier.tick();
+    return saved;
+  });
+  ipcMain.handle('events:delete', (_e, id) => {
+    store.deleteEvent(id);
+    broadcast('events:changed');
+  });
+  ipcMain.handle('settings:get', () => {
+    const { petals, position, collapsed, calendarScale, botScale, botOpen } = store.settings;
+    return { petals, position, collapsed, calendarScale, botScale, botOpen, botAvatar: avatarDataUrl() };
+  });
+  ipcMain.handle('bot:ask', (_e, text) => askBot(text));
+  ipcMain.handle('bot:undo', (_e, undoId) => undoBot(undoId));
+  ipcMain.on('bot:open', (_e, open) => setBotOpen(Boolean(open)));
+  ipcMain.on('menu:settings', (e) => settingsMenu().popup({ window: BrowserWindow.fromWebContents(e.sender) }));
+  ipcMain.on('widget:collapse', (_e, collapsed) => setCollapsed(Boolean(collapsed)));
+  ipcMain.on('day:open', (_e, dateKey) => openDay(dateKey));
+  ipcMain.on('window:close', (e) => BrowserWindow.fromWebContents(e.sender)?.close());
+}
+
+// Keep running in the tray when every window is closed.
+app.on('window-all-closed', () => {});

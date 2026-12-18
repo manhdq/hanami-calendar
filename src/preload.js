@@ -1,0 +1,17 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('sakura', {
+  listEvents: () => ipcRenderer.invoke('events:list'),
+  saveEvent: (ev) => ipcRenderer.invoke('events:save', ev),
+  deleteEvent: (id) => ipcRenderer.invoke('events:delete', id),
+  getSettings: () => ipcRenderer.invoke('settings:get'),
+  openDay: (dateKey) => ipcRenderer.send('day:open', dateKey),
+  setCollapsed: (collapsed) => ipcRenderer.send('widget:collapse', collapsed),
+  askBot: (text) => ipcRenderer.invoke('bot:ask', text),
+  undoBot: (undoId) => ipcRenderer.invoke('bot:undo', undoId),
+  setBotOpen: (open) => ipcRenderer.send('bot:open', open),
+  openSettings: () => ipcRenderer.send('menu:settings'),
+  closeWindow: () => ipcRenderer.send('window:close'),
+  onEventsChanged: (cb) => ipcRenderer.on('events:changed', () => cb()),
+  onSettingsChanged: (cb) => ipcRenderer.on('settings:changed', () => cb()),
+});

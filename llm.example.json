@@ -1,0 +1,5 @@
+{
+  "baseUrl": "https://your-llm-host/v1/",
+  "model": "your-model-name",
+  "apiKey": "<API_KEY>"
+}

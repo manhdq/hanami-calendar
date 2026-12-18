@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140">
+  <defs>
+    <g id="f">
+      <g fill="#ffc4d8" stroke="#f08aac" stroke-width="1">
+        <path id="p" d="M0 0 C-7 -6 -7 -15 -3 -19 L0 -16 L3 -19 C7 -15 7 -6 0 0Z"/>
+        <use href="#p" transform="rotate(72)"/>
+        <use href="#p" transform="rotate(144)"/>
+        <use href="#p" transform="rotate(216)"/>
+        <use href="#p" transform="rotate(288)"/>
+      </g>
+      <circle r="3.2" fill="#ff7aa2"/>
+      <g fill="#ffe17a">
+        <circle cx="0" cy="-6" r="1.2"/><circle cx="5.7" cy="-1.9" r="1.2"/>
+        <circle cx="3.5" cy="4.9" r="1.2"/><circle cx="-3.5" cy="4.9" r="1.2"/>
+        <circle cx="-5.7" cy="-1.9" r="1.2"/>
+      </g>
+    </g>
+    <g id="bud"><ellipse rx="4" ry="6" fill="#ff9dbd" stroke="#f08aac"/></g>
+  </defs>
+  <g fill="none" stroke="#8a5a4a" stroke-linecap="round">
+    <path d="M222 6 C180 18 150 30 118 58 C96 78 70 88 40 96" stroke-width="5"/>
+    <path d="M150 34 C150 60 160 78 176 92" stroke-width="3"/>
+    <path d="M96 76 C90 96 92 112 100 126" stroke-width="2.5"/>
+    <path d="M190 18 C196 40 210 50 222 54" stroke-width="2.5"/>
+  </g>
+  <use href="#f" transform="translate(40 96) scale(1.1)"/>
+  <use href="#f" transform="translate(118 56) rotate(20) scale(1.3)"/>
+  <use href="#f" transform="translate(176 92) rotate(-15)"/>
+  <use href="#f" transform="translate(100 126) rotate(40) scale(.9)"/>
+  <use href="#f" transform="translate(160 26) rotate(10) scale(1.05)"/>
+  <use href="#f" transform="translate(210 52) rotate(-30) scale(.85)"/>
+  <use href="#bud" transform="translate(70 86) rotate(-60)"/>
+  <use href="#bud" transform="translate(140 72) rotate(30) scale(.8)"/>
+  <use href="#bud" transform="translate(198 8) rotate(70) scale(.8)"/>
+</svg>

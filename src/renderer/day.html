@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+  <title>Sakura Calendar — sự kiện</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="day.css">
+</head>
+<body>
+  <div class="card">
+    <div class="petals" id="petals"></div>
+    <img class="branch" src="branch.svg" alt="">
+    <div class="content">
+      <header class="head">
+        <div>
+          <div class="jp">今日の予定</div>
+          <div class="date-title" id="dateTitle"></div>
+          <div class="rel" id="relLabel"></div>
+        </div>
+        <button class="icon-btn close" id="close" title="Đóng (Esc)">✕</button>
+      </header>
+
+      <div class="list scroll" id="list"></div>
+
+      <form class="form" id="form" autocomplete="off">
+        <div class="form-title" id="formTitle">✿ Thêm sự kiện mới</div>
+        <input id="title" class="input" placeholder="Tên sự kiện (vd: Họp nhóm, Sinh nhật Mai…)" maxlength="120" required>
+        <div class="row">
+          <label>Ngày<input id="date" type="date" class="input" required></label>
+          <label>Giờ<input id="time" type="time" class="input"></label>
+          <label class="check"><input id="allDay" type="checkbox"> Cả ngày</label>
+        </div>
+        <div class="row">
+          <label>Nhắc
+            <select id="remind" class="input">
+              <option value="-1">Không nhắc</option>
+              <option value="0">Đúng giờ</option>
+              <option value="5">Trước 5 phút</option>
+              <option value="15" selected>Trước 15 phút</option>
+              <option value="30">Trước 30 phút</option>
+              <option value="60">Trước 1 giờ</option>
+              <option value="180">Trước 3 giờ</option>
+              <option value="1440">Trước 1 ngày</option>
+            </select>
+          </label>
+          <label>Lặp lại
+            <select id="repeat" class="input">
+              <option value="none">Không</option>
+              <option value="daily">Hằng ngày</option>
+              <option value="weekly">Hằng tuần</option>
+              <option value="monthly">Hằng tháng</option>
+              <option value="yearly">Hằng năm</option>
+            </select>
+          </label>
+        </div>
+        <div class="row repeat-extra" id="repeatExtra" hidden>
+          <div class="wd" id="weekdays" title="Lặp vào các thứ (để trống = đúng thứ của ngày bắt đầu)"></div>
+          <label>Lặp đến (trống = mãi mãi)<input id="until" type="date" class="input"></label>
+        </div>
+        <div class="swatches" id="swatches"></div>
+        <textarea id="note" class="input" rows="2" placeholder="Ghi chú…" maxlength="1000"></textarea>
+        <div class="form-actions">
+          <button type="button" class="btn danger" id="deleteBtn" hidden>Xóa</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn ghost" id="resetBtn">Mới</button>
+          <button type="submit" class="btn" id="saveBtn">Lưu ✿</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script src="../shared/events.js"></script>
+  <script src="petals.js"></script>
+  <script src="day.js"></script>
+</body>
+</html>

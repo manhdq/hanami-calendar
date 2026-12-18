@@ -1,0 +1,35 @@
+{
+  "name": "sakura-calendar",
+  "version": "1.0.0",
+  "description": "Anime-style sakura desktop calendar for Linux with reminders and an LLM chat bot that manages your schedule",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "test": "node --test test/*.test.js",
+    "install-launcher": "bash scripts/install.sh"
+  },
+  "keywords": [
+    "calendar",
+    "desktop-widget",
+    "electron",
+    "linux",
+    "gnome",
+    "anime",
+    "sakura",
+    "llm",
+    "chatbot",
+    "reminder"
+  ],
+  "devDependencies": {
+    "electron": "^45.8.1"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/manhdq/hanami-calendar.git"
+  },
+  "homepage": "https://github.com/manhdq/hanami-calendar",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,24 @@
+# Run on a Linux X11 desktop:
+#   cp .env.example .env   # fill in the LLM settings
+#   docker compose up -d --build
+services:
+  hanami-calendar:
+    build: .
+    image: hanami-calendar:latest
+    container_name: hanami-calendar
+    restart: unless-stopped
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - XAUTHORITY=/tmp/.Xauthority
+      - TZ=${TZ:-Asia/Ho_Chi_Minh}
+      - DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/host/bus
+      - LLM_BASE_URL=${LLM_BASE_URL:-}
+      - LLM_MODEL=${LLM_MODEL:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro            # host display
+      - ${XAUTHORITY:-~/.Xauthority}:/tmp/.Xauthority:ro
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/bus:/run/user/host/bus  # desktop notifications
+      - ./data:/home/node/.config/sakura-calendar   # events, settings, bot avatar
+    shm_size: "512m"

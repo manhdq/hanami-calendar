@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+  <title>Sakura Calendar</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="widget.css">
+</head>
+<body>
+  <div class="card">
+    <div class="petals" id="petals"></div>
+    <img class="branch" src="branch.svg" alt="">
+    <div class="content">
+      <header class="head">
+        <div class="head-row">
+          <span class="jp">桜 カレンダー</span>
+          <button class="tool" id="collapseBtn" title="Thu gọn">▴</button>
+          <button class="tool" id="settingsBtn" title="Cài đặt: kích cỡ lịch / bot…">⚙</button>
+        </div>
+        <div class="clock-row">
+          <div class="clock" id="clock">--:--</div>
+          <div class="today-line" id="todayLine"></div>
+        </div>
+        <div class="next-line" id="nextLine"></div>
+      </header>
+
+      <section class="month">
+        <div class="month-bar">
+          <button class="icon-btn" id="prev" title="Tháng trước">‹</button>
+          <div class="month-title" id="monthTitle"></div>
+          <button class="icon-btn" id="next" title="Tháng sau">›</button>
+          <button class="btn ghost small" id="goToday">Hôm nay</button>
+        </div>
+        <div class="weekdays">
+          <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span class="sat">T7</span><span class="sun">CN</span>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="actions">
+          <button class="btn" id="addBtn">＋ Thêm sự kiện</button>
+          <span class="hint">Bấm vào một ngày để xem / ghi chú</span>
+        </div>
+      </section>
+
+      <section class="upcoming">
+        <div class="up-head">
+          <span>🌸 Sắp tới · 2 tuần</span>
+          <span class="badge" id="upCount">0</span>
+        </div>
+        <div class="up-list scroll" id="upList"></div>
+      </section>
+    </div>
+  </div>
+  <script src="../shared/events.js"></script>
+  <script src="petals.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>

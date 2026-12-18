@@ -1,0 +1,27 @@
+# dependencies / build output
+node_modules/
+dist/
+out/
+*.log
+npm-debug.log*
+
+# secrets & personal data (live in ~/.config/sakura-calendar/, never in git)
+llm.json
+.env
+bot-avatar.*
+events.json
+settings.json
+
+# docker volume data
+data/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
