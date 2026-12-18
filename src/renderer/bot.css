@@ -161,3 +161,94 @@ body.open .panel { display: block; }
 .chat-head button { cursor: pointer; }
 body.dragging, body.dragging * { cursor: grabbing !important; }
 body.dragging .bubble { animation: none; transform: scale(1.04); }
+
+/* ---- "Vụt roi" (whip) ---- */
+.whip-stage { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+.whip {
+  position: absolute;
+  left: 62px;
+  top: 76px;
+  width: 130px;
+  height: 110px;
+  transform-origin: 124px 104px; /* the handle end */
+  transform: rotate(70deg);
+  filter: drop-shadow(0 3px 3px rgba(80, 40, 90, 0.35));
+}
+.whip.swing { animation: swing 0.65s cubic-bezier(0.6, 0, 0.3, 1); }
+@keyframes swing {
+  0% { transform: rotate(70deg); }
+  45% { transform: rotate(-12deg); }
+  58% { transform: rotate(4deg); }
+  100% { transform: rotate(70deg); }
+}
+.pow {
+  position: absolute;
+  left: 46px;
+  top: 104px;
+  font-size: 30px;
+  opacity: 0;
+  transform: scale(0.3);
+}
+.pow.show { animation: pow 0.45s ease-out; }
+@keyframes pow {
+  0% { opacity: 1; transform: scale(0.3) rotate(-20deg); }
+  40% { opacity: 1; transform: scale(1.25) rotate(8deg); }
+  100% { opacity: 0; transform: scale(1.5) rotate(15deg); }
+}
+.ouch {
+  position: absolute;
+  left: 52px;
+  top: 14px;
+  max-width: 186px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 2px solid var(--sakura-300);
+  box-shadow: 0 4px 12px rgba(214, 74, 118, 0.25);
+  color: var(--ink, #5a3b4c);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  opacity: 0;
+}
+.ouch::after { /* tail pointing at the mascot */
+  content: '';
+  position: absolute;
+  left: 18px;
+  bottom: -8px;
+  border: 7px solid transparent;
+  border-top-color: var(--sakura-300);
+  border-bottom: 0;
+}
+.ouch.show { animation: ouch 0.3s ease-out forwards; }
+@keyframes ouch {
+  0% { opacity: 0; transform: translateY(6px) scale(0.8); }
+  100% { opacity: 1; transform: none; }
+}
+/* a sweat drop that stays until the show is over */
+.tear { position: absolute; left: 92px; top: 92px; font-size: 18px; opacity: 0; }
+.tear.show { animation: tear 0.9s ease-in-out infinite alternate; opacity: 1; }
+@keyframes tear { from { transform: translateY(0) rotate(-10deg); } to { transform: translateY(4px) rotate(5deg); } }
+body.open .tear { left: 50px; top: 8px; font-size: 14px; }
+/* the mascot (or the chat avatar) gets hit */
+.hurt { animation: hurt 0.45s ease-out !important; }
+@keyframes hurt {
+  0% { transform: none; filter: none; }
+  15% { transform: translateX(-7px) rotate(-7deg) scaleY(0.9); filter: brightness(1.15) sepia(0.5) hue-rotate(-40deg) saturate(2.2); }
+  35% { transform: translateX(6px) rotate(5deg); }
+  55% { transform: translateX(-4px) rotate(-3deg); }
+  75% { transform: translateX(2px); }
+  100% { transform: none; filter: none; }
+}
+/* chat open: a smaller whip swats the avatar in the header */
+body.open .whip { left: -20px; top: -40px; transform: rotate(70deg) scale(0.55); }
+body.open .whip.swing { animation: swing-small 0.65s cubic-bezier(0.6, 0, 0.3, 1); }
+@keyframes swing-small {
+  0% { transform: rotate(70deg) scale(0.55); }
+  45% { transform: rotate(-12deg) scale(0.55); }
+  58% { transform: rotate(4deg) scale(0.55); }
+  100% { transform: rotate(70deg) scale(0.55); }
+}
+body.open .pow { left: 22px; top: 16px; font-size: 24px; }
+body.open .ouch { left: 66px; top: 50px; font-size: 13px; padding: 5px 10px; }
+body.open .ouch::after { left: -8px; top: 8px; bottom: auto; border: 7px solid transparent; border-right-color: var(--sakura-300); border-left: 0; }

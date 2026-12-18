@@ -122,6 +122,98 @@ $('bubble').addEventListener('click', (e) => {
   if (e.detail === 0) window.sakura.setBotOpen(true); // keyboard activation only
 });
 draggable(document.querySelector('.chat-head'));
+// Right-click the mascot / avatar: chat, "Vụt roi", picture, size…
+for (const el of [$('bubble'), $('avatarImg').parentElement]) {
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    window.sakura.openBotMenu();
+  });
+}
+
+// ---------------------------------------------------------- "Vụt roi" ----
+
+const OUCH = [
+  'Á!', 'Đau quá!', 'Ui da~', 'Á á á!', 'Huhu…', 'Ối!', 'Đừng mà~', 'Đau đó nha!',
+  'Hic (╥﹏╥)', 'Em xin lỗi mà!', 'Ui ui ui!', 'Tha cho em~', 'Ứ ừ…', 'Đau đau đau!',
+];
+const AFTER = [
+  'Hic… mình đã làm gì sai đâu (╥﹏╥)',
+  'Đau lắm đó… lần sau nhẹ tay thôi nha 🥺',
+  'Huhu, mình sẽ ngoan mà… 🌸',
+  'Đầu mình u một cục rồi nè (｡•́︿•̀｡)',
+];
+const pick = (list, not) => {
+  let x;
+  do x = list[Math.floor(Math.random() * list.length)]; while (list.length > 1 && x === not);
+  return x;
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
+/** Tiny synthesized "vút" + "chát" (no sound files). */
+let audio;
+function whipSound() {
+  try {
+    audio = audio || new AudioContext();
+    const t = audio.currentTime;
+    const noise = audio.createBuffer(1, audio.sampleRate * 0.4, audio.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const play = (start, dur, f0, f1, vol) => {
+      const src = audio.createBufferSource();
+      src.buffer = noise;
+      const bp = audio.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 1.2;
+      bp.frequency.setValueAtTime(f0, start);
+      bp.frequency.exponentialRampToValueAtTime(f1, start + dur);
+      const g = audio.createGain();
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(vol, start + dur * 0.3);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      src.connect(bp).connect(g).connect(audio.destination);
+      src.start(start, 0, dur);
+    };
+    play(t, 0.22, 500, 3500, 0.12); // vút
+    play(t + 0.28, 0.08, 2500, 1200, 0.35); // chát
+  } catch {
+    /* no audio: the show goes on silently */
+  }
+}
+
+let whipBusy = false;
+async function whip() {
+  if (whipBusy) return;
+  whipBusy = true;
+  const open = document.body.classList.contains('open');
+  const target = open ? $('avatarImg') : $('bubble');
+  $('whipStage').hidden = false;
+  let last;
+  for (let hit = 0; hit < 3; hit++) {
+    restart($('whip'), 'swing');
+    whipSound();
+    await sleep(290); // the lash lands
+    restart($('pow'), 'show');
+    restart(target, 'hurt');
+    $('tear').classList.add('show');
+    last = pick(OUCH, last);
+    $('ouch').textContent = last;
+    restart($('ouch'), 'show');
+    await sleep(hit < 2 ? 520 : 900);
+  }
+  $('whip').classList.remove('swing');
+  $('whipStage').hidden = true;
+  $('ouch').classList.remove('show');
+  $('tear').classList.remove('show');
+  target.classList.remove('hurt');
+  if (open) addMessage('bot', pick(AFTER));
+  window.sakura.whipDone();
+  whipBusy = false;
+}
+window.sakura.onWhip(() => {
+  // In bubble mode main grows the window first; give it a frame to settle.
+  setTimeout(whip, 60);
+});
 // Little idle wiggle every now and then.
 setInterval(() => {
   if (document.body.classList.contains('open') || Math.random() > 0.35) return;

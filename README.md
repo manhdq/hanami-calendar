@@ -41,6 +41,8 @@ và có bot **Hana** để xem, thêm, sửa, xóa lịch bằng tiếng Việt.
 **Bot Hana (góc trái dưới)**: luôn nằm trên các cửa sổ khác. Bấm vào nhân vật để mở khung chat;
 giữ chuột và kéo nhân vật (hoặc thanh tiêu đề khung chat) để đưa bot đi chỗ khác. Mỗi lần khởi động
 bot về góc trái dưới; menu ⚙ / tray có **Đưa bot về góc trái dưới**.
+Chuột phải vào bot để mở menu nhanh. Trong đó có **Vụt roi 🎋**: một cây roi hoạt hình quất bot 3 cái,
+bot giật mình kêu "Á!", "Đau quá!", "Ui da~"… (cũng có trong menu ⚙ và tray).
 
 | Bạn nói | Bot làm |
 |---|---|

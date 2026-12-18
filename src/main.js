@@ -17,6 +17,7 @@ const BOT_BUBBLE = { width: 120, height: 150 };
 const AVATAR_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
 const MAX_AVATAR_BYTES = 8 * 1024 * 1024;
 const BOT_CHAT = { width: 360, height: 520 };
+const BOT_WHIP = { width: 250, height: 230 }; // mascot + room for the whip and speech bubble
 const MARGIN = 28;
 const BOT_MARGIN = 16;
 const SCALES = [0.7, 0.85, 1, 1.15, 1.3, 1.5];
@@ -190,7 +191,7 @@ function setScale(kind, value) {
  */
 function botBounds() {
   const s = store.settings;
-  const size = scaled(s.botOpen ? BOT_CHAT : BOT_BUBBLE, s.botScale);
+  const size = scaled(s.botOpen ? BOT_CHAT : whipping ? BOT_WHIP : BOT_BUBBLE, s.botScale);
   const a = s.botAnchor;
   const area = (a ? screen.getDisplayNearestPoint(a) : screen.getPrimaryDisplay()).workArea;
   let x = a ? a.x : area.x + BOT_MARGIN;
@@ -229,6 +230,47 @@ function dragBot(phase, dx = 0, dy = 0) {
   }
 }
 
+/**
+ * "Vụt roi": a cartoon whip smacks the mascot a few times and it whines.
+ * With the chat closed, the bot window grows (up / right, the mascot stays
+ * put) to make room for the whip and the speech bubble, then shrinks back.
+ */
+let whipping = false;
+let whipTimer;
+function whipBot() {
+  if (!botWin) return;
+  if (!store.settings.botOpen && !whipping) {
+    whipping = true;
+    resize(botWin, botBounds());
+  }
+  botWin.moveTop();
+  botWin.webContents.send('bot:whip');
+  clearTimeout(whipTimer); // safety net in case the renderer never says it is done
+  whipTimer = setTimeout(whipDone, 8000);
+}
+
+function whipDone() {
+  clearTimeout(whipTimer);
+  if (!whipping) return;
+  whipping = false;
+  if (botWin) resize(botWin, botBounds());
+}
+
+function botMenu() {
+  const s = store.settings;
+  return Menu.buildFromTemplate([
+    { label: s.botOpen ? 'Thu nhỏ chat' : 'Mở chat', click: () => setBotOpen(!s.botOpen) },
+    { label: 'Vụt roi 🎋', click: whipBot },
+    { type: 'separator' },
+    { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
+    { label: 'Dùng ảnh bot mặc định', enabled: Boolean(avatarFile()), click: () => resetAvatar() },
+    { label: 'Đưa bot về góc trái dưới', enabled: Boolean(s.botAnchor), click: resetBotPosition },
+    { label: 'Kích cỡ bot', submenu: sizeMenu('botScale') },
+    { type: 'separator' },
+    { label: 'Ẩn bot', click: () => setBotVisible(false) },
+  ]);
+}
+
 function resetBotPosition() {
   store.setSettings({ botAnchor: null });
   resize(botWin, botBounds());
@@ -260,6 +302,7 @@ function createBot() {
 }
 
 function setBotOpen(open) {
+  whipping = false;
   store.setSettings({ botOpen: open });
   if (!botWin) return;
   resize(botWin, botBounds());
@@ -363,6 +406,7 @@ function settingsMenu() {
     { label: 'Hiện bot', type: 'checkbox', checked: s.botVisible, click: (i) => setBotVisible(i.checked) },
     { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
     { label: 'Dùng ảnh bot mặc định', enabled: Boolean(avatarFile()), click: () => resetAvatar() },
+    { label: 'Vụt roi 🎋', enabled: Boolean(botWin), click: whipBot },
     { label: 'Đưa bot về góc trái dưới', enabled: Boolean(s.botAnchor), click: resetBotPosition },
     {
       label: 'Hoa anh đào rơi',
@@ -447,6 +491,7 @@ function refreshTray() {
     { label: s.botVisible ? 'Ẩn bot' : 'Hiện bot', click: () => setBotVisible(!s.botVisible) },
     { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
     { label: 'Đưa bot về góc trái dưới', enabled: Boolean(s.botAnchor), click: resetBotPosition },
+    { label: 'Vụt roi 🎋', enabled: Boolean(botWin), click: whipBot },
     { label: s.collapsed ? 'Mở rộng lịch' : 'Thu gọn lịch', click: () => setCollapsed(!s.collapsed) },
     { label: 'Thêm sự kiện hôm nay…', click: () => openDay(E.toKey(new Date())) },
     { type: 'separator' },
@@ -503,6 +548,8 @@ function registerIpc() {
   ipcMain.handle('bot:ask', (_e, text) => askBot(text));
   ipcMain.handle('bot:undo', (_e, undoId) => undoBot(undoId));
   ipcMain.on('bot:open', (_e, open) => setBotOpen(Boolean(open)));
+  ipcMain.on('bot:menu', (e) => botMenu().popup({ window: BrowserWindow.fromWebContents(e.sender) }));
+  ipcMain.on('bot:whip-done', whipDone);
   ipcMain.on('bot:drag', (_e, phase, dx, dy) => dragBot(String(phase), Number(dx), Number(dy)));
   ipcMain.on('menu:settings', (e) => settingsMenu().popup({ window: BrowserWindow.fromWebContents(e.sender) }));
   ipcMain.on('widget:collapse', (_e, collapsed) => setCollapsed(Boolean(collapsed)));

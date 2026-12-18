@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 110">
+  <!-- A cartoon whip (original art). The handle end sits at the bottom-right
+       corner, which is the rotation pivot; the lash tip points left. -->
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b8794a"/>
+      <stop offset="1" stop-color="#7a4a2a"/>
+    </linearGradient>
+  </defs>
+  <!-- lash -->
+  <path d="M100 80 C 88 52, 60 34, 36 38 S 12 50, 6 54" fill="none" stroke="#5b3a29"
+        stroke-width="4" stroke-linecap="round"/>
+  <path d="M100 80 C 88 52, 60 34, 36 38 S 12 50, 6 54" fill="none" stroke="#8a5a3c"
+        stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 4"/>
+  <!-- popper at the tip -->
+  <path d="M6 54 l-5 -4 M6 54 l-6 2 M6 54 l-3 6" stroke="#ff8fb1" stroke-width="2.2"
+        stroke-linecap="round"/>
+  <!-- handle -->
+  <path d="M98 78 L124 104" stroke="url(#wood)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M103 83 l4 -3 M108 88 l4 -3 M113 93 l4 -3" stroke="#f6c1d2" stroke-width="2.4"
+        stroke-linecap="round"/>
+  <circle cx="98" cy="78" r="5" fill="#ff8fb1" stroke="#d64a76" stroke-width="1.5"/>
+  <!-- a little sakura on the handle -->
+  <g transform="translate(120 100)" fill="#ffd1e0" stroke="#d64a76" stroke-width="0.8">
+    <circle cx="0" cy="-3" r="2.4"/><circle cx="3" cy="-1" r="2.4"/><circle cx="2" cy="2.6" r="2.4"/>
+    <circle cx="-2" cy="2.6" r="2.4"/><circle cx="-3" cy="-1" r="2.4"/>
+    <circle cx="0" cy="0" r="1.2" fill="#d64a76" stroke="none"/>
+  </g>
+</svg>
