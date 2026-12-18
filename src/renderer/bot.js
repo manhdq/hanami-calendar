@@ -75,7 +75,53 @@ async function applySettings() {
   if (settings.botOpen) setTimeout(() => $('input').focus(), 50);
 }
 
-$('bubble').addEventListener('click', () => window.sakura.setBotOpen(true));
+/**
+ * Drag to move: the mascot, or the chat header (not its buttons). The main
+ * process moves the window by the mouse offset since the press. A press that
+ * moves less than a few pixels is still a click.
+ */
+function draggable(el, onClick) {
+  let start = null;
+  let moved = false;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('button:not(.bubble)')) return;
+    start = { x: e.screenX, y: e.screenY };
+    moved = false;
+    e.preventDefault(); // no native image drag / text selection (they cancel the pointer)
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    if (!moved && Math.hypot(e.screenX - start.x, e.screenY - start.y) > 4) {
+      moved = true;
+      document.body.classList.add('dragging');
+      window.sakura.dragBot('start');
+    }
+    if (moved) window.sakura.dragBot('move', e.screenX - start.x, e.screenY - start.y);
+  });
+  const stop = (e) => {
+    if (!start) return;
+    const { x, y } = start;
+    start = null;
+    if (moved) {
+      // A cancelled pointer has no usable position: keep where the last move put it.
+      if (e.type === 'pointerup') window.sakura.dragBot('end', e.screenX - x, e.screenY - y);
+      else window.sakura.dragBot('end');
+      document.body.classList.remove('dragging');
+    } else if (e.type === 'pointerup' && onClick) {
+      onClick();
+    }
+  };
+  el.addEventListener('pointerup', stop);
+  el.addEventListener('pointercancel', stop);
+}
+
+// The mascot opens the chat on a click (keyboard: Enter / Space).
+draggable($('bubble'), () => window.sakura.setBotOpen(true));
+$('bubble').addEventListener('click', (e) => {
+  if (e.detail === 0) window.sakura.setBotOpen(true); // keyboard activation only
+});
+draggable(document.querySelector('.chat-head'));
 // Little idle wiggle every now and then.
 setInterval(() => {
   if (document.body.classList.contains('open') || Math.random() > 0.35) return;

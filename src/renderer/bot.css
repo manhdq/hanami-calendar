@@ -154,3 +154,10 @@ body.open .panel { display: block; }
   box-shadow: 0 3px 10px rgba(240, 102, 143, 0.4);
 }
 .send:disabled { opacity: 0.5; }
+
+/* ---- drag to move ---- */
+.bubble, .chat-head { cursor: grab; touch-action: none; user-select: none; }
+.bubble img, .chat-head img { -webkit-user-drag: none; pointer-events: none; }
+.chat-head button { cursor: pointer; }
+body.dragging, body.dragging * { cursor: grabbing !important; }
+body.dragging .bubble { animation: none; transform: scale(1.04); }

@@ -50,7 +50,7 @@ function init() {
 
   // The calendar always starts in the top-right corner; it can still be
   // dragged elsewhere while the app runs.
-  store.setSettings({ position: 'top-right', customBounds: null, visible: true });
+  store.setSettings({ position: 'top-right', customBounds: null, botAnchor: null, visible: true });
   delete store.settings.layer; // removed option (old installs)
 
   bot = new Bot(store, new LLM(app.getPath('userData')));
@@ -183,16 +183,55 @@ function setScale(kind, value) {
 
 // ------------------------------------------------------------------- bot ----
 
-/** Bot lives in the bottom-left corner: a small mascot, or the chat panel. */
+/**
+ * Bot: a small mascot, or the chat panel. It starts in the bottom-left corner;
+ * once dragged, its bottom-left corner stays at settings.botAnchor and the
+ * chat panel opens upwards / to the right from there (kept on screen).
+ */
 function botBounds() {
   const s = store.settings;
   const size = scaled(s.botOpen ? BOT_CHAT : BOT_BUBBLE, s.botScale);
-  const area = screen.getPrimaryDisplay().workArea;
-  return {
-    x: area.x + BOT_MARGIN,
-    y: area.y + area.height - size.height - BOT_MARGIN,
-    ...size,
-  };
+  const a = s.botAnchor;
+  const area = (a ? screen.getDisplayNearestPoint(a) : screen.getPrimaryDisplay()).workArea;
+  let x = a ? a.x : area.x + BOT_MARGIN;
+  let y = a ? a.y - size.height : area.y + area.height - size.height - BOT_MARGIN;
+  x = Math.min(Math.max(x, area.x), area.x + area.width - size.width);
+  y = Math.min(Math.max(y, area.y), area.y + area.height - size.height);
+  return { x, y, ...size };
+}
+
+/**
+ * Drag the bot by the mascot or the chat header. The renderer reports how far
+ * the mouse has moved since the press (screen pixels): the cursor position
+ * main can read is stale on X11 while the renderer holds the pointer.
+ */
+let botDrag = null;
+function dragBot(phase, dx = 0, dy = 0) {
+  if (!botWin) return;
+  if (phase === 'start') {
+    const [x, y] = botWin.getPosition();
+    botDrag = { x, y };
+    return;
+  }
+  if (!botDrag) return;
+  if (Number.isFinite(dx) && Number.isFinite(dy)) {
+    botWin.setPosition(Math.round(botDrag.x + dx), Math.round(botDrag.y + dy));
+  }
+  if (phase === 'end') {
+    botDrag = null;
+    const [bx, by] = botWin.getPosition();
+    const [, h] = botWin.getSize();
+    store.setSettings({ botAnchor: { x: bx, y: by + h } });
+    // Dropped past a screen edge: snap back on screen and remember that spot.
+    const b = botBounds();
+    resize(botWin, b);
+    store.setSettings({ botAnchor: { x: b.x, y: b.y + b.height } });
+  }
+}
+
+function resetBotPosition() {
+  store.setSettings({ botAnchor: null });
+  resize(botWin, botBounds());
 }
 
 function createBot() {
@@ -214,7 +253,9 @@ function createBot() {
   });
   botWin.loadFile(path.join(__dirname, 'renderer', 'bot.html'));
   botWin.once('ready-to-show', () => botWin.showInactive());
-  botWin.on('show', () => setTimeout(() => botWin && pinOnTop(botWin), 150));
+  botWin.on('show', () => {
+    for (const ms of [150, 1000]) setTimeout(() => botWin && pinOnTop(botWin), ms);
+  });
   botWin.on('closed', () => { botWin = null; });
 }
 
@@ -322,6 +363,7 @@ function settingsMenu() {
     { label: 'Hiện bot', type: 'checkbox', checked: s.botVisible, click: (i) => setBotVisible(i.checked) },
     { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
     { label: 'Dùng ảnh bot mặc định', enabled: Boolean(avatarFile()), click: () => resetAvatar() },
+    { label: 'Đưa bot về góc trái dưới', enabled: Boolean(s.botAnchor), click: resetBotPosition },
     {
       label: 'Hoa anh đào rơi',
       type: 'checkbox',
@@ -404,6 +446,7 @@ function refreshTray() {
     { label: 'Ghim lịch trên cùng', type: 'checkbox', checked: s.pinned, click: (item) => setPinned(item.checked) },
     { label: s.botVisible ? 'Ẩn bot' : 'Hiện bot', click: () => setBotVisible(!s.botVisible) },
     { label: 'Chọn ảnh cho bot…', click: chooseAvatar },
+    { label: 'Đưa bot về góc trái dưới', enabled: Boolean(s.botAnchor), click: resetBotPosition },
     { label: s.collapsed ? 'Mở rộng lịch' : 'Thu gọn lịch', click: () => setCollapsed(!s.collapsed) },
     { label: 'Thêm sự kiện hôm nay…', click: () => openDay(E.toKey(new Date())) },
     { type: 'separator' },
@@ -460,6 +503,7 @@ function registerIpc() {
   ipcMain.handle('bot:ask', (_e, text) => askBot(text));
   ipcMain.handle('bot:undo', (_e, undoId) => undoBot(undoId));
   ipcMain.on('bot:open', (_e, open) => setBotOpen(Boolean(open)));
+  ipcMain.on('bot:drag', (_e, phase, dx, dy) => dragBot(String(phase), Number(dx), Number(dy)));
   ipcMain.on('menu:settings', (e) => settingsMenu().popup({ window: BrowserWindow.fromWebContents(e.sender) }));
   ipcMain.on('widget:collapse', (_e, collapsed) => setCollapsed(Boolean(collapsed)));
   ipcMain.on('widget:pin', (_e, pinned) => setPinned(Boolean(pinned)));

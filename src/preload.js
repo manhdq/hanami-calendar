@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('sakura', {
   askBot: (text) => ipcRenderer.invoke('bot:ask', text),
   undoBot: (undoId) => ipcRenderer.invoke('bot:undo', undoId),
   setBotOpen: (open) => ipcRenderer.send('bot:open', open),
+  dragBot: (phase, dx, dy) => ipcRenderer.send('bot:drag', phase, dx, dy),
   openSettings: () => ipcRenderer.send('menu:settings'),
   closeWindow: () => ipcRenderer.send('window:close'),
   onEventsChanged: (cb) => ipcRenderer.on('events:changed', () => cb()),

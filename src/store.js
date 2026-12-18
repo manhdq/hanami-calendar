@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   botScale: 1, // size of the chat bot
   botOpen: false, // chat panel expanded
   botVisible: true, // show the bot bubble at all
+  botAnchor: null, // {x, y} bottom-left corner after the user dragged the bot
   petals: true, // falling sakura petals animation
   visible: true,
   notified: {}, // reminder keys already shown -> timestamp

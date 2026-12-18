@@ -38,7 +38,9 @@ và có bot **Hana** để xem, thêm, sửa, xóa lịch bằng tiếng Việt.
 - Thông báo hệ thống trước giờ hẹn (5 phút đến 1 ngày, tùy chọn). Sự kiện cả ngày được nhắc lúc 7h sáng.
 - Mỗi sáng có một thông báo tóm tắt hôm nay và 2 tuần tới. Mỗi lần nhắc chỉ hiện một lần.
 
-**Bot Hana (góc trái dưới)**: bấm vào nhân vật để mở khung chat.
+**Bot Hana (góc trái dưới)**: luôn nằm trên các cửa sổ khác. Bấm vào nhân vật để mở khung chat;
+giữ chuột và kéo nhân vật (hoặc thanh tiêu đề khung chat) để đưa bot đi chỗ khác. Mỗi lần khởi động
+bot về góc trái dưới; menu ⚙ / tray có **Đưa bot về góc trái dưới**.
 
 | Bạn nói | Bot làm |
 |---|---|
